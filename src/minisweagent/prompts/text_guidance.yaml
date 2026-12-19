@@ -1,0 +1,7 @@
+# Text-guidance ablation (`recovery_injection_mode: text`): the subagent's rationale is shown to
+# the main agent as guidance instead of executing its recovery command.
+
+# Variables: rationale, recovery_command.
+recovery_text_template: |-
+  Guidance: {{ rationale }}
+  Reflect on this and decide how to get back on the right track to solving the issue.

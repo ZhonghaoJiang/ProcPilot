@@ -1,0 +1,44 @@
+# State restore: second phase after a subagent deleted a contiguous suffix of steps, continuing
+# the same conversation to decide whether the repository must be rewound.
+# Tool-name variables: restore_state_tool, no_restore_tool.
+
+# Tool result that answers the decision-phase tool call; the phase prompt is appended to the last one.
+ack: >-
+  Decision recorded. The selected steps were removed from the trajectory.
+  Now decide whether the repository needs restoring.
+
+# Variables: deleted_steps (comma-separated ids), tool names.
+prompt_template: |-
+  The steps you just chose to delete ({{ deleted_steps }}) have been removed from the trajectory.
+
+  Deleting steps does NOT undo their side effects on the repository. If those deleted steps created, edited, or removed files, the repository is now ahead of what the remaining trajectory implies and must be brought back in line. The deleted steps were a contiguous suffix, so one command can rewind the repository to the point just before them.
+
+  Decide exactly one:
+  - Call `{{ restore_state_tool }}` with ONE bash command that undoes exactly the repository changes made by the deleted steps (and nothing else). It runs silently in the environment before any recovery command; the main agent never sees it.
+  - Call `{{ no_restore_tool }}` if the deleted steps only read or searched the repository and changed no files, so no restoration is needed.
+
+  The restore command must not submit the task and must not depend on steps that were deleted.
+
+# Sent when the restore-phase tool call cannot be parsed. Variables: error, tool names.
+format_error_template: |-
+  State-restore decision error:
+
+  <error>
+  {{error}}
+  </error>
+
+  Call exactly one of `{{ restore_state_tool }}` (with one bash command) or `{{ no_restore_tool }}`.
+
+# Sent as the tool result when a parsed restore decision fails validation. Variables: error, tool names.
+retry_tool_template: |-
+  Restore-phase tool call rejected by local validation.
+  Call exactly one of `{{ restore_state_tool }}` or `{{ no_restore_tool }}`.
+  Error: {{ error }}
+  Return a corrected restore-phase tool call.
+
+# Same as retry_tool_template, used as a user message when the response had no tool call ids.
+retry_feedback_template: |-
+  The previous restore-phase tool call was invalid.
+  Call exactly one of `{{ restore_state_tool }}` or `{{ no_restore_tool }}`.
+  Error: {{ error }}
+  Return a valid restore-phase tool call.
